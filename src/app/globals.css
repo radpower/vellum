@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+:root {
+  /* Surfaces (Near-OLED: avoids pure #000 smearing while keeping deep contrast) */
+  --bg-canvas: #09090b;
+  --bg-surface: #111114;
+  --bg-elevated: #18181b;
+  --bg-hover: #202024;
+
+  /* Borders (1px Linear-style crisp hairlines) */
+  --border-subtle: #27272a;
+  --border-interactive: #63636e; /* ≥3.2:1 on #111114 for inputs/controls */
+
+  /* Typography (All ≥4.5:1 on #09090b and #111114) */
+  --text-primary: #fafafa;      /* ~19.3:1 on canvas */
+  --text-secondary: #a1a1aa;    /* ~7.2:1 on surface */
+  --text-muted: #8e8e98;        /* ~5.6:1 on surface */
+
+  /* Brand & Focus */
+  --accent-primary: #fafafa;
+  --accent-primary-fg: #09090b;
+  --focus-ring: #60a5fa;        /* ~7.6:1 on canvas */
+
+  /* Semantic Status (≥6.5:1 on Dark Mode) */
+  --status-success: #34d399;
+  --status-success-bg: rgba(52, 211, 153, 0.12);
+  --status-warning: #fbbf24;
+  --status-warning-bg: rgba(251, 191, 36, 0.12);
+  --status-danger: #f87171;
+  --status-danger-bg: rgba(248, 113, 113, 0.12);
+
+  /* Motion Curves (60fps snappy physics) */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-hover: var(--bg-hover);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-interactive: var(--border-interactive);
+  --color-fg-primary: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-accent: var(--accent-primary);
+  --color-accent-fg: var(--accent-primary-fg);
+  --color-ring: var(--focus-ring);
+  --color-success: var(--status-success);
+  --color-warning: var(--status-warning);
+  --color-danger: var(--status-danger);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .skip-link {
+    position: absolute;
+    top: -100%;
+    left: 1rem;
+    z-index: 50;
+    padding: 0.75rem 1rem;
+    background: var(--accent-primary);
+    color: var(--accent-primary-fg);
+    font-weight: 600;
+    border-radius: 6px;
+  }
+  .skip-link:focus {
+    top: 1rem;
+  }
+}
+
+.tabular-financial {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@keyframes vellum-fade-up {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes vellum-scale-in {
+  from { opacity: 0; transform: scale3d(0.97, 0.97, 1); }
+  to { opacity: 1; transform: scale3d(1, 1, 1); }
+}
+
+.animate-vellum-enter {
+  animation: vellum-fade-up var(--duration-base) var(--ease-out-expo) both;
+  will-change: transform, opacity;
+}
+
+.animate-vellum-modal {
+  animation: vellum-scale-in var(--duration-fast) var(--ease-out-expo) both;
+  will-change: transform, opacity;
+}
+
+.press-tactile {
+  transition: transform var(--duration-fast) var(--ease-out-expo),
+              opacity var(--duration-fast) ease;
+}
+.press-tactile:active:not(:disabled) {
+  transform: scale3d(0.98, 0.98, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
