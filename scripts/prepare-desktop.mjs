@@ -26,4 +26,41 @@ if (fs.existsSync(publicSrc)) {
   console.log("Copiado public/ -> .next/standalone/public");
 }
 
+// Write ONLY public NEXT_PUBLIC_* variables into .next/standalone/.env
+// so Next.js Server Components/Actions always have Supabase config at runtime.
+// NEVER copy secret/private environment variables into the desktop bundle.
+const publicVars = new Map();
+
+const envLocalPath = path.join(root, ".env.local");
+if (fs.existsSync(envLocalPath)) {
+  const lines = fs.readFileSync(envLocalPath, "utf8").split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eqIndex = line.indexOf("=");
+    if (eqIndex <= 0) continue;
+    const key = line.slice(0, eqIndex).trim();
+    const value = line.slice(eqIndex + 1).trim();
+    if (key.startsWith("NEXT_PUBLIC_") && value) {
+      publicVars.set(key, value);
+    }
+  }
+}
+
+for (const [key, value] of Object.entries(process.env)) {
+  if (key.startsWith("NEXT_PUBLIC_") && value) {
+    publicVars.set(key, value);
+  }
+}
+
+if (publicVars.size > 0) {
+  const envOut = Array.from(publicVars.entries())
+    .map(([key, value]) => `${key}=${value}`)
+    .join("\n");
+  fs.writeFileSync(path.join(standaloneDir, ".env"), `${envOut}\n`, "utf8");
+  console.log(
+    `Escritas ${publicVars.size} variáveis NEXT_PUBLIC_* -> .next/standalone/.env`
+  );
+}
+
 console.log("Preparação standalone concluída.");

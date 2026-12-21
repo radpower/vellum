@@ -9,6 +9,8 @@ const fs = require("node:fs");
 let mainWindow = null;
 let serverProcess = null;
 let updateCheckInterval = null;
+let serverStderr = "";
+let serverExitError = null;
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -23,17 +25,59 @@ function getFreePort() {
   });
 }
 
+function loadPublicEnv(standaloneDir) {
+  const envPath = path.join(standaloneDir, ".env");
+  const loaded = {};
+  if (!fs.existsSync(envPath)) {
+    return loaded;
+  }
+
+  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eqIndex = line.indexOf("=");
+    if (eqIndex <= 0) continue;
+    const key = line.slice(0, eqIndex).trim();
+    let value = line.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (key.startsWith("NEXT_PUBLIC_")) {
+      loaded[key] = value;
+    }
+  }
+  return loaded;
+}
+
 function waitForServer(url, timeoutMs = 30000) {
   const startedAt = Date.now();
   return new Promise((resolve, reject) => {
     const check = () => {
+      if (serverExitError) {
+        reject(serverExitError);
+        return;
+      }
+
       const req = http.get(url, (res) => {
         res.resume();
         resolve();
       });
       req.on("error", () => {
+        if (serverExitError) {
+          reject(serverExitError);
+          return;
+        }
         if (Date.now() - startedAt > timeoutMs) {
-          reject(new Error("Tempo limite excedido ao iniciar o servidor local do Vellum."));
+          const details = serverStderr.trim().slice(-600);
+          reject(
+            new Error(
+              `Tempo limite excedido ao iniciar o servidor local do Vellum.${details ? `\n\n${details}` : ""}`
+            )
+          );
           return;
         }
         setTimeout(check, 250);
@@ -63,13 +107,18 @@ async function startEmbeddedServer() {
     );
   }
 
+  serverStderr = "";
+  serverExitError = null;
+
   const port = await getFreePort();
   const url = `http://127.0.0.1:${port}`;
+  const publicEnv = loadPublicEnv(standaloneDir);
 
   serverProcess = spawn(process.execPath, [serverEntry], {
     cwd: standaloneDir,
     env: {
       ...process.env,
+      ...publicEnv,
       ELECTRON_RUN_AS_NODE: "1",
       NODE_ENV: "production",
       HOSTNAME: "127.0.0.1",
@@ -79,11 +128,23 @@ async function startEmbeddedServer() {
   });
 
   serverProcess.stderr.on("data", (chunk) => {
-    console.error("[vellum-server]", chunk.toString());
+    const text = chunk.toString();
+    serverStderr = (serverStderr + text).slice(-4000);
+    console.error("[vellum-server]", text);
+  });
+
+  serverProcess.on("error", (err) => {
+    serverExitError = new Error(
+      `Falha ao iniciar o processo do servidor interno: ${err.message}`
+    );
   });
 
   serverProcess.on("exit", (code) => {
-    if (code !== null && code !== 0 && !app.isQuitting) {
+    if (!app.isQuitting && code !== null && code !== 0) {
+      const details = serverStderr.trim().slice(-600);
+      serverExitError = new Error(
+        `O servidor interno terminou inesperadamente (código ${code}).${details ? `\n\n${details}` : ""}`
+      );
       console.error(`[vellum-server] terminou com código ${code}`);
     }
     serverProcess = null;
@@ -156,7 +217,7 @@ async function createWindow() {
     title: "Vellum",
     backgroundColor: "#09090b",
     autoHideMenuBar: true,
-    show: false,
+    show: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -167,6 +228,7 @@ async function createWindow() {
 
   mainWindow.once("ready-to-show", () => {
     mainWindow?.show();
+    mainWindow?.focus();
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
@@ -191,6 +253,7 @@ async function createWindow() {
   });
 
   await mainWindow.loadURL(url);
+  mainWindow.show();
   setupAutoUpdater();
 }
 
