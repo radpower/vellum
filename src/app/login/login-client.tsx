@@ -8,6 +8,7 @@ import {
   verifyClientOtpAction,
 } from "@/actions/auth";
 import { useToast } from "@/components/ui/toast-provider";
+import { VellumLogo } from "@/components/vellum-logo";
 
 interface ClientLoginFormProps {
   initialNext: string;
@@ -78,14 +79,9 @@ export function ClientLoginForm({ initialNext }: ClientLoginFormProps) {
   }
 
   return (
-    <div className="animate-vellum-enter w-full max-w-md rounded-xl border border-border-subtle bg-surface p-6 shadow-2xl sm:p-8">
-      <div className="flex items-center gap-2.5">
-        <span
-          className="inline-flex size-8 items-center justify-center rounded-lg border border-border-subtle bg-elevated font-mono text-xs font-semibold text-fg-primary"
-          aria-hidden="true"
-        >
-          V
-        </span>
+    <div className="animate-vellum-enter w-full max-w-md rounded-2xl border border-border-subtle bg-surface p-6 shadow-[0_28px_80px_-24px_rgba(9,9,11,0.95),inset_0_1px_0_rgba(250,250,250,0.07)] sm:p-8">
+      <div className="flex items-center gap-3">
+        <VellumLogo showWordmark={false} size="md" />
         <div>
           <h1 className="text-lg font-semibold tracking-tight text-fg-primary">
             Área de Cliente
