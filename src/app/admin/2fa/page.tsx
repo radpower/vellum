@@ -37,6 +37,17 @@ export default function AdminTwoFactorPage() {
           return;
         }
 
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", user.id)
+          .single();
+
+        if (!profile || profile.role !== "admin") {
+          router.replace("/portal");
+          return;
+        }
+
         const { data: aalData } =
           await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
 

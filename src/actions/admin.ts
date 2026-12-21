@@ -13,6 +13,7 @@ import type {
 import {
   calculateQuoteTotals,
   createQuoteSchema,
+  hasValidMagicBytes,
   validateUploadFile,
 } from "@/lib/validators";
 
@@ -489,6 +490,12 @@ export async function uploadInvoiceAction(
   const supabase = await createClient();
 
   const fileBytes = new Uint8Array(await fileEntry.arrayBuffer());
+  if (!hasValidMagicBytes(fileBytes, "application/pdf")) {
+    return {
+      ok: false,
+      error: "Conteúdo do ficheiro inválido. Envie um PDF oficial válido.",
+    };
+  }
 
   const { error: uploadError } = await supabase.storage
     .from("invoices")
@@ -686,6 +693,13 @@ export async function uploadDeliverableAction(
   const supabase = await createClient();
 
   const fileBytes = new Uint8Array(await fileEntry.arrayBuffer());
+  if (!hasValidMagicBytes(fileBytes, fileEntry.type)) {
+    return {
+      ok: false,
+      error:
+        "O conteúdo binário do ficheiro não corresponde ao formato declarado.",
+    };
+  }
 
   const { error: uploadError } = await supabase.storage
     .from("deliverables")

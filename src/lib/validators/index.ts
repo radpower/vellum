@@ -15,6 +15,7 @@ export {
   BLOCKED_EXTENSIONS,
   sanitizeFileName,
   validateUploadFile,
+  hasValidMagicBytes,
   type UploadBucket,
   type UploadFileDescriptor,
   type FileValidationResult,
