@@ -1,0 +1,35 @@
+appId: pt.vellum.desktop
+productName: Vellum
+copyright: "Copyright © 2026 Vellum"
+
+directories:
+  output: release
+
+files:
+  - desktop/**/*
+  - package.json
+
+extraResources:
+  - from: .next/standalone
+    to: standalone
+    filter:
+      - "**/*"
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: "${productName} Setup ${version}.${ext}"
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Vellum
+
+publish:
+  - provider: github
+    owner: radpower
+    repo: vellum

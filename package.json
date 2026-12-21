@@ -2,17 +2,22 @@
   "name": "vellum",
   "version": "0.1.0",
   "private": true,
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "desktop:prepare": "node scripts/prepare-desktop.mjs",
+    "desktop:build": "next build && node scripts/prepare-desktop.mjs && electron-builder --win --publish never",
+    "desktop:release": "next build && node scripts/prepare-desktop.mjs && electron-builder --win --publish always"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "electron-updater": "^6.8.11",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
     "radix-ui": "^1.9.1",
@@ -27,6 +32,8 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
